@@ -1,0 +1,46 @@
+name: Check shutdown dates
+on:
+  schedule:
+    - cron: "23 1 * * *" # every day at 9:23 am in Cebu
+  workflow_dispatch: # the "Run workflow" button
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: check
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: node test.mjs
+      - run: node check.mjs
+      - name: Save today's check
+        run: |
+          git config user.name "velkros-dates"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models.json
+          git commit -m "Checked $(date -u +%F)"
+          git push
+      - name: Ask for approval if something changed
+        run: |
+          open=$(gh pr list --head new-dates --state open --json number --jq '.[0].number // empty')
+          if [ ! -f proposed.json ]; then
+            [ -f problem.txt ] || [ -z "$open" ] || gh pr close "$open" --comment "These changes are no longer on the companies' pages."
+            exit 0
+          fi
+          title="Approve new shutdown dates ($(grep -c '^- ' message.md))"
+          git checkout -B new-dates
+          cp proposed.json models.json
+          git commit -am "New shutdown dates"
+          git push -f origin new-dates
+          if [ -z "$open" ]; then
+            gh pr create --base main --head new-dates --title "$title" --body-file message.md
+          elif [ "$(gh pr view "$open" --json body --jq .body | tr -d '\r')" != "$(cat message.md)" ]; then
+            gh pr edit "$open" --title "$title" --body-file message.md
+            gh pr comment "$open" --body "The list of changes was updated today. Have another look before you approve."
+          fi
+      - name: Email me if a page couldn't be read
+        run: if [ -f problem.txt ]; then cat problem.txt; exit 1; fi
