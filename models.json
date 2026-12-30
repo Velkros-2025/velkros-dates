@@ -1,6 +1,6 @@
 {
-"updated": "2026-12-29T08:30:58.400Z",
-"checked": {"openai":"2026-12-29","anthropic":"2026-12-29","google":"2026-12-29"},
+"updated": "2026-12-30T08:05:14.824Z",
+"checked": {"openai":"2026-12-30","anthropic":"2026-12-30","google":"2026-12-30"},
 "models": {
 "tts-1": {"p":"openai","d":"2027-01-06","to":"gpt-realtime-2.1-mini"},
 "tts-1-hd": {"p":"openai","d":"2027-01-06","to":"gpt-realtime-2.1-mini"},
